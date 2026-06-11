@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Box × MongoDB × Claude — Demo Teaser</title>
+  <style>
+    :root {
+      --box-blue: #0061D5;
+      --mongo-green: #00684A;
+      --claude-orange: #D97706;
+      --lc-green: #1C3C3C;
+      --ink: #1A2330;
+      --ink-soft: #4A5868;
+      --bg: #FFFFFF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    @page { size: 1920px 1080px; margin: 0; }
+    html, body { width: 100%; height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--ink);
+      overflow: hidden;
+    }
+    .stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .slide {
+      width: 1920px; height: 1080px; flex-shrink: 0;
+      background: #FFFFFF;
+      padding: 80px 110px 70px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      transform-origin: center center;
+      transform: scale(min(calc(100vw / 1920), calc(100vh / 1080)));
+      box-shadow: 0 24px 80px rgba(0,0,0,0.08);
+      position: relative; overflow: hidden;
+    }
+    .slide::before {
+      content: ""; position: absolute; top: -200px; right: -200px; width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(0,104,74,0.08) 0%, transparent 70%);
+      border-radius: 50%; pointer-events: none;
+    }
+    .slide::after {
+      content: ""; position: absolute; bottom: -250px; left: -150px; width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,97,213,0.06) 0%, transparent 70%);
+      border-radius: 50%; pointer-events: none;
+    }
+    .brand-row { display: flex; align-items: center; gap: 28px; position: relative; z-index: 2; flex-wrap: wrap; }
+    .brand-row img { width: auto; vertical-align: middle; }
+    .brand-row img.box-logo { height: 36px; }
+    .brand-row img.mongo-logo { height: 44px; }
+    .brand-row img.claude-logo { height: 40px; }
+    .brand-row img.lc-logo { height: 32px; }
+    .brand-row img.voyage-logo { height: 26px; }
+    .brand-row .x { font-size: 28px; color: #B8C2D1; font-weight: 300; }
+    .brand-row .plus { font-size: 22px; color: #B8C2D1; font-weight: 400; margin: 0 4px; }
+    .brand-row .powered {
+      font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;
+      color: #94A0B0; font-weight: 700; margin-right: 6px;
+    }
+    .brand-row .partners { display: inline-flex; align-items: center; gap: 18px; padding-left: 24px; margin-left: 4px; border-left: 1px solid #DCE3EC; }
+    .badge {
+      margin-left: auto; font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--mongo-green); font-weight: 700;
+      padding: 8px 16px; border: 1.5px solid var(--mongo-green); border-radius: 999px;
+      background: rgba(0,104,74,0.05);
+    }
+    .hero { margin-top: 44px; max-width: 1500px; position: relative; z-index: 2; }
+    h1 {
+      font-size: 68px; line-height: 1.06; font-weight: 800; letter-spacing: -1.8px; color: var(--ink);
+    }
+    h1 .accent {
+      background: linear-gradient(90deg, var(--box-blue) 0%, var(--mongo-green) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .subhead { font-size: 24px; line-height: 1.45; color: var(--ink-soft); margin-top: 22px; max-width: 1400px; font-weight: 400; }
+    .subhead b { color: var(--ink); font-weight: 700; }
+    .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; position: relative; z-index: 2; }
+    .tile {
+      background: #FFFFFF; border-radius: 18px; padding: 30px 28px 26px;
+      border: 1px solid #E6EBF2;
+      border-top: 6px solid var(--box-blue);
+      box-shadow: 0 10px 28px rgba(20,30,50,0.07);
+      display: flex; flex-direction: column; gap: 12px;
+      position: relative;
+    }
+    .tile.mongo { border-top-color: var(--mongo-green); }
+    .tile.claude { border-top-color: var(--claude-orange); }
+    .tile.lc { border-top-color: var(--lc-green); }
+    .tile .emoji { font-size: 40px; line-height: 1; }
+    .tile .label {
+      font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+      font-weight: 800; color: var(--box-blue); margin-bottom: -4px;
+    }
+    .tile.mongo .label { color: var(--mongo-green); }
+    .tile.claude .label { color: var(--claude-orange); }
+    .tile.lc .label { color: var(--lc-green); }
+    .tile h3 { font-size: 26px; font-weight: 800; line-height: 1.2; color: var(--ink); letter-spacing: -0.4px; }
+    .tile p { font-size: 16px; line-height: 1.5; color: var(--ink-soft); }
+    .tile p b { color: var(--ink); font-weight: 700; }
+    .tile .proof {
+      font-size: 14px; line-height: 1.45; color: var(--ink); font-weight: 600;
+      margin-top: auto; padding-top: 14px; border-top: 1px dashed #DCE3EC;
+    }
+    .tile .proof em { color: var(--box-blue); font-style: normal; font-weight: 800; }
+    .tile.mongo .proof em { color: var(--mongo-green); }
+    .tile.claude .proof em { color: var(--claude-orange); }
+    .tile.lc .proof em { color: var(--lc-green); }
+    .footer {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 14px; color: var(--ink-soft); position: relative; z-index: 2; gap: 24px;
+    }
+    .footer .stack { font-weight: 500; }
+    .footer .stack code {
+      background: #E9EEF5; padding: 3px 8px; border-radius: 4px; font-size: 13px;
+      color: var(--ink); font-family: "SF Mono", "Monaco", "Cascadia Code", monospace;
+    }
+    .footer .live {
+      display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--mongo-green);
+    }
+    .footer .live .dot {
+      width: 10px; height: 10px; border-radius: 50%; background: #2ECC71;
+      box-shadow: 0 0 0 4px rgba(46,204,113,0.2); animation: pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+    @media print { body { background: #fff; } .stage { width: 1920px; height: 1080px; } .slide { transform: none; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <section class="slide">
+      <header class="brand-row">
+        <img src="assets/box_logo.svg" alt="Box" class="box-logo" />
+        <span class="x">×</span>
+        <img src="assets/mongodb_logo.svg" alt="MongoDB" class="mongo-logo" />
+        <span class="x">×</span>
+        <img src="assets/claude_logo.svg" alt="Claude" class="claude-logo" />
+        <span class="partners">
+          <span class="powered">Powered by</span>
+          <img src="assets/langchain_logo.svg" alt="LangChain" class="lc-logo" />
+          <img src="assets/voyageai_logo.svg" alt="Voyage AI" class="voyage-logo" />
+        </span>
+        <span class="badge">Live demo · Built &amp; shipping</span>
+      </header>
+      <div class="hero">
+        <h1>Make every Box document<br/><span class="accent">instantly AI-ready</span> for the next generation of agents.</h1>
+        <p class="subhead"><b>Box AI</b> extracts. <b>Claude</b> reasons. <b>MongoDB Atlas</b> stores, searches, and remembers. The shortest path from your customers' content to production-grade AI applications, on one stack.</p>
+      </div>
+      <div class="tiles">
+        <div class="tile">
+          <div class="emoji">⚡</div>
+          <span class="label">The Pipeline</span>
+          <h3>Box AI, instantly operationalized.</h3>
+          <p>Drop a PDF. <b>Box AI</b> extracts. <b>Claude</b> validates. <b>MongoDB</b> persists structured fields <i>and</i> vector embeddings in parallel. One agentic pipeline. Zero manual labeling.</p>
+          <p class="proof">Every Box document becomes <em>an API-callable AI primitive</em>.</p>
+        </div>
+        <div class="tile mongo">
+          <div class="emoji">🧠</div>
+          <span class="label">The Data Layer</span>
+          <h3>One database replaces three.</h3>
+          <p>Full-text, vector, and hybrid search + agent memory + audit trail, in a single Atlas cluster. <b>No bolted-on vector DB. No separate search service. No glue.</b></p>
+          <p class="proof">Box content is queryable by humans <em>and</em> AI in the same query.</p>
+        </div>
+        <div class="tile claude">
+          <div class="emoji">💬</div>
+          <span class="label">The Experience</span>
+          <h3>Your customers talk to Box, not search it.</h3>
+          <p>Context-aware multi-turn RAG with citations, silent typo correction, and hybrid vendor lookup spanning structured <i>and</i> semantic dimensions.</p>
+          <p class="proof">Box moves from <em>secure storage</em> to the <em>AI knowledge graph</em> of the enterprise.</p>
+        </div>
+        <div class="tile lc">
+          <div class="emoji">🚀</div>
+          <span class="label">The GTM</span>
+          <h3>Customers ship in days, not quarters.</h3>
+          <p>Co-engineered reference architecture on <b>MongoDB × LangChain</b> (<code>langchain-mongodb</code>) and <b>MongoDB × Voyage AI</b>. Production-grade out of the box.</p>
+          <p class="proof">The fastest path to AI revenue on <em>every Box customer's content</em>.</p>
+        </div>
+      </div>
+      <footer class="footer">
+        <span class="live"><span class="dot"></span> Live and running today · ready for joint customer demos</span>
+        <span class="stack">Box Folder API · Box AI Extract · Claude Sonnet 4 · MongoDB Atlas (<code>Vector Search</code> · <code>Atlas Search</code> · <code>Aggregations</code> · <code>Chat Memory</code>) · Voyage AI · LangChain · Streamlit</span>
+      </footer>
+    </section>
+  </div>
+</body>
+</html>

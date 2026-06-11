@@ -1,0 +1,33 @@
+# ---- Secrets & credentials (NEVER commit) ----
+.env
+.env.*
+!.env.example
+.mcp.json
+!.mcp.json.example
+managed_agent_config.json
+*.pem
+*.key
+*token*
+*secret*
+*credential*
+
+# ---- Runtime / ephemeral ----
+.mcp_tunnel_url
+*.pid
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# ---- Editor / OS ----
+.vscode/
+.idea/
+.DS_Store
+
+# ---- Large binaries / media (keep out of git) ----
+*.mp4
