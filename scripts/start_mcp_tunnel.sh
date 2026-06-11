@@ -133,14 +133,25 @@ echo
 echo "── ready ── press Ctrl+C to stop ──"
 
 # Poll-loop instead of `wait -n` so we work on macOS bash 3.2 too. Exits as
-# soon as either child dies; the EXIT trap handles cleanup.
+# soon as either child dies *or* Cloudflare revokes the Quick Tunnel
+# registration (silent failure mode that breaks the managed agent on the
+# first MCP call). The EXIT trap handles cleanup.
 while kill -0 "$MCP_PID" 2>/dev/null && kill -0 "$TUNNEL_PID" 2>/dev/null; do
+    # Quick Tunnel revoked mid-life: cloudflared stays alive and keeps
+    # re-registering but Cloudflare answers "Unauthorized: Tunnel not found"
+    # every retry. Two occurrences = not a transient blip.
+    REVOKED=$(grep -c "Unauthorized: Tunnel not found" "$TUNNEL_LOG" 2>/dev/null || echo 0)
+    if [[ "$REVOKED" -ge 2 ]]; then
+        echo "✗ Cloudflare revoked the Quick Tunnel (Unauthorized: Tunnel not found, x${REVOKED})." >&2
+        echo "  Restart this script to get a fresh https://*.trycloudflare.com URL." >&2
+        break
+    fi
     sleep 2
 done
 if ! kill -0 "$MCP_PID" 2>/dev/null; then
     echo "✗ MCP server (pid $MCP_PID) exited — see $MCP_LOG" >&2
     tail -20 "$MCP_LOG" >&2
-else
+elif ! kill -0 "$TUNNEL_PID" 2>/dev/null; then
     echo "✗ Tunnel (pid $TUNNEL_PID) exited — see $TUNNEL_LOG" >&2
     tail -20 "$TUNNEL_LOG" >&2
 fi

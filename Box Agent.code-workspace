@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"path": "../Box Agent"
+		},
+		{
+			"path": "."
+		}
+	],
+	"settings": {
+		"python-envs.defaultEnvManager": "ms-python.python:system"
+	}
+}

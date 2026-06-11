@@ -14,6 +14,8 @@ Messages API implementation in agent.py when AGENT_MODE=messages.
 import json
 import logging
 import os
+import urllib.error
+import urllib.request
 
 import anthropic
 from dotenv import load_dotenv
@@ -24,6 +26,42 @@ from managed_agent_setup import ensure_agent_for_url, read_tunnel_url
 
 load_dotenv(override=True)  # .env wins over stale shell exports
 log = logging.getLogger(__name__)
+
+MCP_PREFLIGHT_TIMEOUT_S = float(os.environ.get("MCP_PREFLIGHT_TIMEOUT", "8"))
+
+
+def _preflight_mcp(mcp_url: str) -> None:
+    """Verify the MCP tunnel responds to a JSON-RPC `initialize` before we
+    hand the URL to Anthropic. Quick Tunnels get revoked silently after
+    long idle, which surfaces as a confusing 502 on the first managed-agent
+    call in the Console; failing fast here turns that into an actionable
+    error pointing at `scripts/start_mcp_tunnel.sh`.
+    """
+    if not mcp_url:
+        raise RuntimeError(
+            "MCP tunnel URL is empty. Start the tunnel first:\n"
+            "    bash scripts/start_mcp_tunnel.sh"
+        )
+    payload = json.dumps({
+        "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": {"protocolVersion": "2024-11-05", "capabilities": {},
+                   "clientInfo": {"name": "preflight", "version": "0"}},
+    }).encode()
+    req = urllib.request.Request(
+        mcp_url, data=payload, method="POST",
+        headers={"Content-Type": "application/json",
+                 "Accept": "application/json, text/event-stream"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=MCP_PREFLIGHT_TIMEOUT_S) as resp:
+            if resp.status >= 400:
+                raise RuntimeError(f"HTTP {resp.status} from {mcp_url}")
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+        raise RuntimeError(
+            f"MongoDB MCP tunnel is unreachable at {mcp_url} ({exc}). "
+            "The Cloudflare Quick Tunnel was likely revoked. Restart it:\n"
+            "    bash scripts/start_mcp_tunnel.sh"
+        ) from exc
 
 
 def _run_tool(name: str, inputs: dict) -> str:
@@ -57,6 +95,7 @@ def run_agent_streaming(file_id: str, file_name: str):
     """
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     cfg = ensure_agent_for_url(read_tunnel_url())
+    _preflight_mcp(cfg.get("mcp_url", ""))
 
     session = client.beta.sessions.create(
         agent=cfg["agent_id"],
